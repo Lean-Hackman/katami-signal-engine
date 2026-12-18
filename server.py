@@ -1,10 +1,11 @@
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+import os
 from pathlib import Path
 from urllib.parse import urlparse
 from api.index import handler as ApiHandler
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC_FILES = {'index.html', 'assets/signal.css', 'assets/signal.js', 'assets/sample.json'}
+PUBLIC_FILES = {'index.html', 'assets/signal.css', 'assets/signal.js', 'assets/signal-core.svg', 'assets/sample.json'}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -21,5 +22,6 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == '__main__':
-    print('Katami Signal → http://localhost:8000', flush=True)
-    ThreadingHTTPServer(('127.0.0.1', 8000), lambda *a, **kw: Handler(*a, directory=str(ROOT), **kw)).serve_forever()
+    port = int(os.getenv('PORT', '8000'))
+    print(f'Katami Signal → http://localhost:{port}', flush=True)
+    ThreadingHTTPServer(('127.0.0.1', port), lambda *a, **kw: Handler(*a, directory=str(ROOT), **kw)).serve_forever()

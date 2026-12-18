@@ -12,6 +12,7 @@ const segments=pathname.split('/').filter(Boolean);
 const architecture=pathname==='/architecture';
 if(segments[0]==='filings'){route='/filings'+(segments[1]?'/'+encodeURIComponent(segments[1]):'');filter='sec';}
 if(segments[0]==='policy'){route='/policy'+(segments[1]?'/'+encodeURIComponent(segments[1]):'');filter='federal_register';}
+document.body.dataset.view=route||architecture?'research':'home';
 document.querySelector(`[data-nav="${architecture?'architecture':filter==='sec'?'sec':filter==='federal_register'?'policy':'feed'}"]`)?.classList.add('active');
 $('#edition-date').textContent=new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}).toUpperCase();
 $('#year').textContent=new Date().getFullYear();
@@ -64,8 +65,9 @@ async function load(more=false){
     records=more?[...records,...data.documents]:data.documents;offset=next;hasMore=data.documents.length===40;demo=false;
     try{metrics=await request('/api/metrics');}catch{metrics=null;}
     const success=metrics?.runs?.find(r=>r.finished_at&&!r.error);
-    const failed=metrics?.runs?.some(r=>r.error);
-    status(failed?'Some ingestion runs failed · Inspect architecture':success?'Stored public records · Last successful run '+date(success.finished_at):'Stored public records · No successful run recorded',!failed&&!!success);
+    const latestRuns=Object.values(Object.fromEntries([...(metrics?.runs||[])].reverse().map(r=>[r.source_type,r])));
+    const failed=latestRuns.some(r=>r.error);
+    status(failed?'Some sources delayed · Showing stored records':success?'PUBLIC RECORDS / LAST SCAN '+date(success.finished_at).toUpperCase():'Stored public records · No successful scan recorded',!failed&&!!success);
   }catch{
     if(more){status('Could not load more records · Try again');return;}
     records=await request('/assets/sample.json');demo=true;metrics=null;hasMore=false;
