@@ -8,6 +8,7 @@ import tarfile
 from pathlib import Path
 
 BASE=Path.home()/'Library/Application Support/Katami Signal'
+RUNNER=Path.home()/'Library/katami-signal-runner'
 REPO='Lean-Hackman/katami-signal-worker'
 
 
@@ -25,7 +26,7 @@ def checked(command,**kwargs):
 
 def main():
     if not github('repos/'+REPO)['private']:raise SystemExit('Refusing to register this Mac to a public repository')
-    runner=BASE/'runner';runner.mkdir(parents=True,exist_ok=True,mode=0o700)
+    runner=RUNNER;runner.mkdir(parents=True,exist_ok=True,mode=0o700)
     if not (runner/'config.sh').exists():
         packages=github('repos/'+REPO+'/actions/runners/downloads')
         # Newly created private repos can return an empty distribution list.
