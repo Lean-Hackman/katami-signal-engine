@@ -10,7 +10,7 @@ jobs:
   enrich:
     # Enable only on an isolated trusted runner with Codex already authenticated.
     # Never register a personal Mac as a general public-repository PR runner.
-    if: vars.ENABLE_CODEX_RUNNER == 'true'
+    if: github.event.repository.private && vars.ENABLE_CODEX_RUNNER == 'true'
     runs-on: [self-hosted, signal-enrichment]
     timeout-minutes: 10
     steps:

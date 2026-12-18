@@ -40,7 +40,7 @@ ENRICHMENT_ENABLED=true MAX_ENRICHMENTS_PER_RUN=3 .venv/bin/python worker.py --e
 
 Defaults: 20 attempts/day, 300/month, 3/run, 16k source characters, 120 seconds per invocation. Attempts are recorded before invoking the CLI. Failed outputs remain `failed` for inspection; no automatic retry loop. Quotas bound invocations rather than exact tokens. Shared account limits can pause enrichment while the public site continues serving stored records.
 
-Do not treat OAuth tokens as API keys or commit/copy login files into the repo. The optional manually triggered `enrich.yml` targets a separately configured trusted runner labeled `signal-enrichment`; it is disabled unless repository variable `ENABLE_CODEX_RUNNER=true`. Never expose a personal self-hosted runner to untrusted PR workflows. Configure its Python environment before use. Hosted GitHub ingestion works independently of this runner. Account-authenticated enrichment is not yet automatically scheduled.
+Do not treat OAuth tokens as API keys or commit/copy login files into the repo. The optional manually triggered `enrich.yml` can run only in a private repository with `ENABLE_CODEX_RUNNER=true` and a trusted runner labeled `signal-enrichment`. It cannot execute in this public repository. Never expose a personal self-hosted runner to untrusted PR workflows. Configure its Python environment before use. Hosted GitHub ingestion works independently of this runner. Account-authenticated enrichment is verified locally but is not yet automatically scheduled. OpenAI's account-auth CI guide requires trusted private automation, a persistent refreshed auth cache, and a separate serialized credential stream: https://learn.chatgpt.com/docs/auth/ci-cd-auth.
 
 ## API
 

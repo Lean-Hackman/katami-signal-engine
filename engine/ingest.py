@@ -40,7 +40,7 @@ class Sources:
                 yield dict(source_type='federal_register', external_id=item['document_number'], title=item['title'], ticker=None,
                            agency=next((a.get('slug') for a in agencies if a.get('slug')), 'other'), published_at=item['publication_date'],
                            source_url=item['html_url'], source_text=text,
-                           payload_json={'document_type': item['type'], 'agencies': [a['name'] for a in agencies], 'abstract': text,
+                           payload_json={'document_type': item['type'], 'agencies': [a.get('name') or a.get('raw_name') or 'Unmapped agency' for a in agencies], 'abstract': text,
                                          'effective_on': item.get('effective_on'), 'comments_close_on': item.get('comments_close_on')})
                 max_records -= 1
                 if max_records <= 0:

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 from engine.db import Database
-from engine.ingest import parse_form4
+from engine.ingest import parse_form4, Sources
 from engine.models import gate, validate_enrichment
 from api.index import response_for
 
@@ -81,6 +81,18 @@ class EngineTests(unittest.TestCase):
         self.db.insert(self.doc())
         totals = self.db.metrics()['sources']['sec']
         self.assertEqual(totals['total_ingested'], totals['pending'])
+
+    def test_federal_register_unmapped_subagency(self):
+        source = Sources('Test contact@example.com', self.db)
+        record = {'document_number':'test-rule','title':'Example rule','publication_date':'2026-12-18',
+                  'html_url':'https://www.federalregister.gov/example','type':'Rule','abstract':'a'*100,
+                  'agencies':[{'name':'Defense Department','slug':'defense-department'},{'raw_name':'Office of the Secretary'}]}
+        response = type('Response', (), {'json': lambda _: {'results':[record]}})()
+        with patch.object(source, 'get', return_value=response):
+            documents = list(source.federal_register(1))
+        self.assertEqual(documents[0]['payload_json']['agencies'], ['Defense Department','Office of the Secretary'])
+        self.assertEqual(documents[0]['agency'], 'defense-department')
+        source.client.close()
 
 
 if __name__ == '__main__':
