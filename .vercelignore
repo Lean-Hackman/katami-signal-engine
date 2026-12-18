@@ -1,0 +1,8 @@
+.venv
+legacy
+tests
+data
+.github
+__pycache__
+.env*
+!.env.example

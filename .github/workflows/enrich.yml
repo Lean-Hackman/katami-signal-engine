@@ -1,0 +1,27 @@
+name: Enrich queued signals with account-authenticated Codex
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: signal-enrichment
+  cancel-in-progress: false
+jobs:
+  enrich:
+    # Enable only on an isolated trusted runner with Codex already authenticated.
+    # Never register a personal Mac as a general public-repository PR runner.
+    if: vars.ENABLE_CODEX_RUNNER == 'true'
+    runs-on: [self-hosted, signal-enrichment]
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Process bounded queue
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ENRICHMENT_ENABLED: 'true'
+          MAX_ENRICHMENTS_PER_DAY: '20'
+          MAX_ENRICHMENTS_PER_MONTH: '300'
+          MAX_ENRICHMENTS_PER_RUN: '3'
+        run: |
+          test -n "$DATABASE_URL" || exit 1
+          .venv/bin/python worker.py --enrich-only

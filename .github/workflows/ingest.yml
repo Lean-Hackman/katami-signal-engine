@@ -1,0 +1,31 @@
+name: Ingest public signals
+on:
+  workflow_dispatch:
+  schedule:
+    # EDGAR ownership filings also arrive after market close. UTC spans US DST.
+    - cron: '17,47 12-23 * * 1-5'
+    - cron: '17,47 0-3 * * 2-6'
+permissions:
+  contents: read
+concurrency:
+  group: signal-ingestion
+  cancel-in-progress: false
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Fetch and gate records (no inference on hosted runner)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          EDGAR_IDENTITY: ${{ secrets.EDGAR_IDENTITY }}
+          ENRICHMENT_ENABLED: 'false'
+        run: |
+          test -n "$DATABASE_URL" || { echo 'Configure DATABASE_URL'; exit 1; }
+          python worker.py --limit 100
