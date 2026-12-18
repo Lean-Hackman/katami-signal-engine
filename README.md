@@ -55,8 +55,11 @@ Older `/filings/{ticker}` and `/policy/{agency}` links still open the correspond
 Install the official Codex CLI and sign in normally on a trusted machine. Confirm `codex login status`. Then:
 
 ```sh
+.venv/bin/python scripts/codex_health.py
 ENRICHMENT_ENABLED=true MAX_ENRICHMENTS_PER_RUN=3 .venv/bin/python worker.py --enrich-only
 ```
+
+The worker starts a fresh ephemeral session in a temporary working directory, ignores user configuration, disables shell, web search and subagent tools, and passes only the public document and a narrow extraction instruction. It does not import your conversation history or profile instructions. The subprocess environment excludes database, GitHub, AWS, and deployment credentials. `CODEX_BIN` optionally selects an installed CLI executable. Authentication failures, account limits, timeouts, and validation failures produce safe error categories without writing raw Codex diagnostics to public logs. A failed batch exits nonzero; authentication and usage-limit errors stop further invocations in the batch.
 
 Defaults: 20 attempts/day, 300/month, 3/run, 16k source characters, 120 seconds per invocation. Attempts are recorded before invoking the CLI. Failed outputs remain `failed` for inspection; no automatic retry loop. Quotas bound invocations rather than exact tokens. Shared account limits can pause enrichment while the public site continues serving stored records.
 

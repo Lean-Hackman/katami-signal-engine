@@ -56,7 +56,7 @@ def main():
                 print(f'{source}: {inserted} new documents' + (f'; error={error}' if error else ''))
             sources.client.close()
         if os.getenv('ENRICHMENT_ENABLED', 'false').lower() == 'true':
-            from engine.enrich import enrich
+            from engine.enrich import enrich, CodexInvocationError
             today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
             month = today[:7]
             day_used = db.execute('SELECT COUNT(*) AS n FROM enrichment_attempts WHERE CAST(attempted_at AS TEXT) LIKE %s', (today + '%',)).fetchone()['n']
@@ -65,6 +65,8 @@ def main():
                                    int(os.getenv('MAX_ENRICHMENTS_PER_MONTH', 300)) - month_used,
                                    int(os.getenv('MAX_ENRICHMENTS_PER_RUN', 3))))
             rows = db.execute("SELECT * FROM documents WHERE status='pending' AND attempts < 2 ORDER BY published_at DESC LIMIT %s", (allowance,)).fetchall()
+            print(f'Codex queue: {len(rows)} records selected; daily attempts {day_used}; monthly attempts {month_used}', flush=True)
+            completed, failed = 0, 0
             for row in rows:
                 doc = db.decode(row)
                 db.execute('INSERT INTO enrichment_attempts(document_id) VALUES (%s)', (doc['id'],))
@@ -74,10 +76,20 @@ def main():
                     doc['payload_json']['enrichment'] = enrich(doc)
                     db.execute("UPDATE documents SET status='enriched',payload_json=%s,error=NULL,updated_at=%s WHERE id=%s",
                                (json.dumps(doc['payload_json']), datetime.now(timezone.utc).isoformat(), doc['id']))
+                    completed += 1
+                    print(f"Codex enriched {doc['external_id']}: schema and quote verified", flush=True)
                 except Exception as exc:
+                    reason = exc.reason if isinstance(exc, CodexInvocationError) else type(exc).__name__
                     db.execute("UPDATE documents SET status='failed',error=%s,updated_at=%s WHERE id=%s",
-                               (type(exc).__name__, datetime.now(timezone.utc).isoformat(), doc['id']))
+                               (reason, datetime.now(timezone.utc).isoformat(), doc['id']))
+                    failed += 1
+                    errors.append('Codex enrichment: '+reason)
+                    print(f"Codex failed {doc['external_id']}: {reason}", flush=True)
+                    if reason in ('auth_required','rate_limited','missing_cli'):
+                        db.conn.commit()
+                        break
                 db.conn.commit()
+            print(f'Codex batch complete: {completed} enriched, {failed} failed; remaining records stay queued', flush=True)
         if args.export:
             from pathlib import Path
             Path('data/export.json').write_text(json.dumps({'documents': db.documents(limit=100), 'metrics': db.metrics()}, default=str))
