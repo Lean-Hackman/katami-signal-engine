@@ -31,6 +31,7 @@ def enrich(document):
               'materiality_score is a subjective 0-100 prioritization score, not a prediction. '
               'exact_quote must be one contiguous verbatim substring of SOURCE, including XML markup if present. '
               'Keep summary under 800 characters. Flag limited evidence and scheduled plans where relevant.\n'
+              + document.get('research_instruction', '') + '\n'
               + json.dumps({'title': document['title'], 'SOURCE': text}))
     with tempfile.TemporaryDirectory(prefix='signal-enrichment-') as directory:
         schema = Path(directory) / 'schema.json'

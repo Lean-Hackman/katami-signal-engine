@@ -43,3 +43,13 @@ CREATE TABLE IF NOT EXISTS ingestion_state (
   state_key TEXT PRIMARY KEY,
   state_value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS filing_connections (
+  connection_key TEXT PRIMARY KEY,
+  ticker TEXT,
+  facts_json JSONB NOT NULL,
+  analysis_json JSONB,
+  status TEXT NOT NULL CHECK(status IN ('pending','enriched','failed')),
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS filing_connections_ticker_idx ON filing_connections(ticker,active);

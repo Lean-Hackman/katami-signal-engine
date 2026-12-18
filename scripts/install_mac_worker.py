@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 BASE=Path.home()/'Library/Application Support/Katami Signal'
 FILES=['worker.py','requirements.txt','sql/schema.sql','engine/__init__.py','engine/db.py','engine/models.py',
-       'engine/ingest.py','engine/enrich.py','scripts/codex_health.py','scripts/mac_worker.py']
+       'engine/ingest.py','engine/enrich.py','engine/connections.py','scripts/codex_health.py','scripts/mac_worker.py']
 
 
 def main():

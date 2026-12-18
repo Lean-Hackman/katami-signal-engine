@@ -65,6 +65,8 @@ def response_for(path):
             if source=='sec': ticker=parts[2].upper()
             else: agency=parts[2].lower()
         result = db.browse(source,q=q,kind=kind,ticker=ticker,agency=agency,after=after,before=before,sort=sort,cursor=decoded,limit=limit,offset=offset)
+        if ticker and source=='sec':
+            result['connections'] = db.connections(ticker)
         return 200, result
     except Exception:
         return 503, {'error':'Data temporarily unavailable'}

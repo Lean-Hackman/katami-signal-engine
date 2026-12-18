@@ -71,6 +71,14 @@ Pause enrichment by setting `ENRICHMENT_ENABLED=false` in the private scheduler'
 
 OpenAI's account-auth CI guidance: https://learn.chatgpt.com/docs/auth/ci-cd-auth.
 
+## Cross-filing connections
+
+Company pages include a cross-filing research section. The Mac worker computes candidates before inference: cluster buying means at least two distinct reporting-owner CIKs purchasing within seven calendar days across at least two filings; repeated buying means one owner buying on at least two dates across at least two filings within the last 30 calendar days. Issuer CIKs group records, rather than assuming tickers are permanent identities.
+
+Version 1 uses direct, non-derivative P/A purchases with positive reported prices and a single reporting owner. It excludes disclosed plans, future transaction dates, and issuers with a stored amendment in the 90-day filing scan. Matching owner/date/security/shares/price rows are conservatively deduplicated. Ambiguous multi-owner and indirect ownership records remain browsable as filings. Each evidence packet is limited to eight filings; larger candidates are omitted, not partially summarized. The scan fails explicitly above 10,000 filings rather than silently reporting incomplete results. These rules favor precision over coverage and can miss legitimate activity.
+
+Computed facts are available without AI. At most one connection analysis per worker run shares the existing 3/run, 20/day, 300/month attempt budget with individual-document enrichment. Identical evidence packets are not re-enriched; failures require review. AI receives bounded original source excerpts and computed facts, and published quotes must occur verbatim in a specific linked filing. Text matching verifies quotation presence, not the correctness of an interpretation. Old patterns are retired as the rolling window changes. No inference runs on page load.
+
 ## API
 
 - `GET /api/feed?limit=40&offset=0`

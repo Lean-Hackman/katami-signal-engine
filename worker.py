@@ -64,6 +64,8 @@ def main():
             allowance = max(0, min(int(os.getenv('MAX_ENRICHMENTS_PER_DAY', 20)) - day_used,
                                    int(os.getenv('MAX_ENRICHMENTS_PER_MONTH', 300)) - month_used,
                                    int(os.getenv('MAX_ENRICHMENTS_PER_RUN', 3))))
+            from engine.connections import enrich_candidates
+            allowance -= enrich_candidates(db, min(1, allowance))
             rows = db.execute("SELECT * FROM documents WHERE status='pending' AND attempts < 2 ORDER BY published_at DESC LIMIT %s", (allowance,)).fetchall()
             print(f'Codex queue: {len(rows)} records selected; daily attempts {day_used}; monthly attempts {month_used}', flush=True)
             completed, failed = 0, 0

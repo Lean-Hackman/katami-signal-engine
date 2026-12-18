@@ -154,5 +154,6 @@ def parse_form4(xml, accession, url, published):
     return dict(source_type='sec', external_id=accession, title=f'{company} · Insider transactions', ticker=ticker or None, agency=None,
                 published_at=published, source_url=url, source_text=xml,
                 payload_json={'company': company, 'issuer_cik': root.findtext('issuer/issuerCik', ''), 'owners': owners,
+                              'owner_details': [{'cik': o.findtext('reportingOwnerId/rptOwnerCik', ''), 'name': o.findtext('reportingOwnerId/rptOwnerName', '')} for o in root.findall('reportingOwner')],
                               'transactions': transactions, 'scheduled_plan': scheduled, 'footnotes': footnotes,
                               'form_type': root.findtext('documentType', '4')})

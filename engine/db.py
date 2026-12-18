@@ -160,6 +160,16 @@ class Database:
         for row in rows: row['purchase_value'] = float(row['purchase_value'])
         return {'entities': rows, 'total': total, 'next_cursor': rows[-1]['identifier'] if more else None, 'mode': 'live'}
 
+    def connections(self, ticker):
+        rows = self.execute('SELECT * FROM filing_connections WHERE ticker=%s AND active=1 ORDER BY created_at DESC LIMIT 20', (ticker,)).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            for key in ('facts_json', 'analysis_json'):
+                if isinstance(item[key], str): item[key] = json.loads(item[key])
+            result.append(item)
+        return result
+
     def document(self, source, external_id):
         row = self.execute('SELECT * FROM documents WHERE source_type=%s AND external_id=%s', (source, external_id)).fetchone()
         return self.public(row) if row else None
