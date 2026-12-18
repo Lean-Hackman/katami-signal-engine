@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS documents (
   gate_reason TEXT,
   error TEXT,
   attempts INTEGER NOT NULL DEFAULT 0,
+  document_type TEXT,
+  purchase_value NUMERIC NOT NULL DEFAULT 0,
+  sale_value NUMERIC NOT NULL DEFAULT 0,
+  scheduled_plan INTEGER NOT NULL DEFAULT 0,
+  entity_name TEXT,
+  search_text TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE(source_type, external_id)
@@ -32,4 +38,8 @@ CREATE TABLE IF NOT EXISTS ingestion_runs (
   source_type TEXT NOT NULL,
   inserted INTEGER NOT NULL DEFAULT 0,
   error TEXT
+);
+CREATE TABLE IF NOT EXISTS ingestion_state (
+  state_key TEXT PRIMARY KEY,
+  state_value TEXT NOT NULL
 );

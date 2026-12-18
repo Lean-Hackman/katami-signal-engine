@@ -28,36 +28,77 @@ class Sources:
                 raise ValueError('Source exceeds size limit')
             return response
 
-    def federal_register(self, max_records=100):
+    def federal_register(self, max_records=100, start_date=None, end_date=None, require_complete=False):
         page_size = min(100, max_records)
-        for page in range(1, 4):
-            data = self.get('https://www.federalregister.gov/api/v1/documents.json', params={
-                'per_page': page_size, 'page': page, 'order': 'newest',
-                'conditions[publication_date][gte]': str(date.today() - timedelta(days=7)),
-            }).json()
-            for item in data['results']:
+        url = 'https://www.federalregister.gov/api/v1/documents.json'
+        params = {
+                'per_page': page_size, 'page': 1, 'order': 'newest',
+                'conditions[publication_date][gte]': str(start_date or date.today() - timedelta(days=7)),
+        }
+        params['page'] = 1
+        if end_date: params['conditions[publication_date][lte]'] = str(end_date)
+        for _ in range(100):
+            data = self.get(url, params=params).json()
+            for item_index, item in enumerate(data['results']):
                 agencies = item.get('agencies') or []
                 text = item.get('abstract') or ''
                 yield dict(source_type='federal_register', external_id=item['document_number'], title=item['title'], ticker=None,
                            agency=next((a.get('slug') for a in agencies if a.get('slug')), 'other'), published_at=item['publication_date'],
                            source_url=item['html_url'], source_text=text,
-                           payload_json={'document_type': item['type'], 'agencies': [a.get('name') or a.get('raw_name') or 'Unmapped agency' for a in agencies], 'abstract': text,
+                           payload_json={'document_type': item['type'], 'agencies': [a.get('name') or a.get('raw_name') or 'Unmapped agency' for a in agencies], 'agency_slugs': [a.get('slug') for a in agencies if a.get('slug')], 'abstract': text,
                                          'effective_on': item.get('effective_on'), 'comments_close_on': item.get('comments_close_on')})
                 max_records -= 1
                 if max_records <= 0:
+                    if require_complete and (item_index+1<len(data['results']) or data.get('next_page_url')):
+                        raise ValueError('Daily policy cap reached; retain checkpoint for review')
                     return
-            if not data.get('next_page_url'):
+            url = data.get('next_page_url')
+            params = None
+            if not url:
                 return
+        if require_complete:
+            raise ValueError('Daily policy pagination cap reached; retain checkpoint for review')
+
+    def sec_day(self, day):
+        quarter = (day.month-1)//3+1
+        url = f'https://www.sec.gov/Archives/edgar/daily-index/{day.year}/QTR{quarter}/master.{day:%Y%m%d}.idx'
+        try:
+            index = self.get(url).text
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                return
+            raise
+        for line in index.splitlines():
+            fields = line.split('|')
+            if len(fields)!=5 or fields[2] not in ('4','4/A'):
+                continue
+            filename = fields[4]
+            accession_match = re.search(r'\d{10}-\d{2}-\d{6}',filename)
+            if not accession_match or self.db.exists('sec',accession_match.group()):
+                continue
+            original = 'https://www.sec.gov/Archives/'+filename
+            submission = self.get(original).text
+            documents = re.findall(r'<XML>\s*(.*?)\s*</XML>',submission,re.S|re.I)
+            xml = next((x for x in documents if '<ownershipDocument' in x), None)
+            if xml:
+                yield parse_form4(xml,accession_match.group(),original,str(day))
+            else:
+                raise ValueError('Ownership XML missing from daily-index submission')
 
     def sec(self, max_records=100):
         # Paginate the current ownership feed; persist every accession before enrichment.
         emitted = 0
-        for start in range(0, min(max_records, 300), 100):
+        start, previous_page = 0, None
+        while start < 1000:
             feed = ET.fromstring(self.get('https://www.sec.gov/cgi-bin/browse-edgar', params={
                 'action': 'getcurrent', 'type': '4', 'owner': 'only', 'count': '100', 'start': start, 'output': 'atom',
             }).text)
             ns = {'a': 'http://www.w3.org/2005/Atom'}
             entries = feed.findall('a:entry', ns)
+            page_ids = tuple(entry.findtext('a:id', '', ns) for entry in entries)
+            if not entries or page_ids == previous_page:
+                return
+            previous_page = page_ids
             for entry in entries:
                 title = entry.findtext('a:title', '', ns)
                 if not title.startswith(('4 - ', '4/A - ')):
@@ -80,8 +121,7 @@ class Sources:
                         if emitted >= max_records:
                             return
                         break
-            if len(entries) < 100:
-                return
+            start += len(entries)
 
 
 def number(text):

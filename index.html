@@ -7,14 +7,14 @@
   <meta name="theme-color" content="#dededc">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;450;500;550;600;650;700&family=IBM+Plex+Mono:wght@400;450;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/signal.css"><script type="module" src="/assets/signal.js"></script>
+  <link rel="stylesheet" href="/assets/signal.css"><script type="module" src="/assets/home.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <div class="site-shell">
 <header>
   <a class="brand" href="/" aria-label="Katami Signal home">KATAMI<span class="brand-cross">✳</span><small>Independent<br>public intelligence</small></a>
-  <nav aria-label="Main navigation"><a href="/#records" data-nav="feed">Overview</a><a href="/filings#records" data-nav="sec">Insider activity</a><a href="/policy#records" data-nav="policy">Policy watch</a></nav>
+  <nav aria-label="Main navigation"><a href="/" data-nav="feed">Overview</a><a href="/filings" data-nav="sec">SEC Intelligence</a><a href="/policy" data-nav="policy">Policy watch</a></nav>
   <a class="github-link" href="https://github.com/Lean-Hackman/katami-signal-engine" target="_blank" rel="noopener noreferrer" aria-label="View Katami Signal source on GitHub" title="Source on GitHub"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.12.68-3.78-1.33-3.78-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.72 1.16 1.72 1.16 1 1.72 2.63 1.23 3.27.94.1-.73.39-1.23.71-1.51-2.49-.28-5.11-1.25-5.11-5.54 0-1.22.44-2.22 1.15-3-.12-.28-.5-1.42.11-2.96 0 0 .94-.3 3.08 1.15a10.7 10.7 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.54.23 2.68.11 2.96.72.78 1.15 1.78 1.15 3.01 0 4.3-2.62 5.25-5.12 5.53.4.35.76 1.03.76 2.08v3.1c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></svg></a>
 </header>
 <main id="main">
@@ -27,27 +27,24 @@
     <dl class="hero-specs right-specs"><div><dt>Open</dt><dd>Public<br>access</dd></div><div><dt>01</dt><dd>Original record.<br>Every time.</dd></div><div><dt>Zero</dt><dd>Account<br>required</dd></div></dl>
   </div>
   <p class="hero-description">Follow the money.<br>Understand what’s on the record.</p>
-  <a class="hero-explore" href="#records"><span>EXPLORE THE RECORD</span><span class="arrow-box">↓</span></a>
+  <a class="hero-explore" href="#desks"><span>EXPLORE THE RECORD</span><span class="arrow-box">↓</span></a>
 </section>
 <section class="instrument" aria-label="How Katami Signal connects public records">
   <div class="instrument-topline"><span>FIG. 01 — FROM RECORD TO PERSPECTIVE</span><span>SEC × FEDERAL REGISTER</span></div>
-  <div class="annotation annotation-one"><span class="annotation-index">[01 / INPUT]</span><p>Insider purchases.<br>Federal policy.<br>Direct from the source.</p><a href="/filings#records" aria-label="Explore insider filings">↗</a></div>
-  <div class="annotation annotation-two"><span class="annotation-index">[02 / EVIDENCE]</span><p>The filing comes first.<br>Context stays attached<br>to the original record.</p><a href="/policy#records" aria-label="Explore policy records">↗</a></div>
+  <div class="annotation annotation-one"><span class="annotation-index">[01 / INPUT]</span><p>Insider purchases.<br>Federal policy.<br>Direct from the source.</p><a href="/filings" aria-label="Explore insider filings">↗</a></div>
+  <div class="annotation annotation-two"><span class="annotation-index">[02 / EVIDENCE]</span><p>The filing comes first.<br>Context stays attached<br>to the original record.</p><a href="/policy" aria-label="Explore policy records">↗</a></div>
   <div class="instrument-visual"><img src="/assets/signal-core.svg" alt="" width="1000" height="600" fetchpriority="high"><span class="object-caption">K / S—01 &nbsp; PUBLIC SIGNAL ENGINE</span></div>
-  <div class="annotation annotation-three"><span class="annotation-index">[03 / YOUR VIEW]</span><p>Inspect the evidence.<br>Read the source.<br>Form your own view.</p><a href="#records" aria-label="Browse the research feed">↗</a></div>
+  <div class="annotation annotation-three"><span class="annotation-index">[03 / YOUR VIEW]</span><p>Inspect the evidence.<br>Read the source.<br>Form your own view.</p><a href="#desks" aria-label="Browse the research feed">↗</a></div>
   <div class="instrument-bottomline"><span>INDEPENDENTLY BUILT. PUBLICLY INSPECTABLE.</span><span>EST. 2026 &nbsp; / &nbsp; KATAMI</span></div>
 </section>
 <div class="status-strip"><span id="data-status"><i class="status-dot"></i> Connecting to public records</span><span>PUBLIC DATA. OPEN ACCESS. <span class="status-cross">+</span></span></div>
-<section class="metrics" aria-label="Dataset overview"><article><span>01 / RECORDS INGESTED</span><strong id="metric-total">—</strong><small>SEC + Federal Register</small></article><article><span>02 / PURCHASE VALUE</span><strong id="metric-value">—</strong><small>Across the loaded feed</small></article><article><span>03 / POLICY DOCUMENTS</span><strong id="metric-policy">—</strong><small>Rules, proposals & notices</small></article><article><span>04 / FILTERED BEFORE AI</span><strong id="metric-filtered">—</strong><small>Retained. Excluded from enrichment.</small></article></section>
-<section id="architecture" hidden></section>
-<div id="research-layout" class="research-layout">
-<section id="records" class="feed-section"><div class="section-heading"><div><div class="eyebrow">THE OBSERVATION DESK / 02</div><h2 id="feed-title">On the record<span class="heading-period">.</span></h2></div><button id="refresh" class="icon-button" aria-label="Refresh feed" title="Refresh records">↻</button></div>
-<div class="feed-controls"><div class="tabs" role="group" aria-label="Source filter"><button class="selected" data-filter="all">All records <span id="count-all">0</span></button><button data-filter="sec">Insider activity</button><button data-filter="federal_register">Policy watch</button></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Ticker, agency, keyword" aria-label="Search loaded records"><kbd>/</kbd></label></div><div class="feed-subhead"><span id="result-count" aria-live="polite">Loading records…</span><label>ORDER <select id="sort" aria-label="Sort signals"><option value="newest">Newest first</option><option value="value">Purchase value</option></select></label></div><div id="feed" aria-live="polite"></div><button id="load-more" class="load-more" hidden>LOAD MORE RECORDS <span>↓</span></button><div class="feed-bottom"><span>END OF LOADED RECORDS / K—S</span><a href="https://github.com/Lean-Hackman/katami-signal-engine#research-limitations" target="_blank" rel="noopener noreferrer">Methodology ↗</a></div></section>
-<aside><section class="aside-card watch-card"><div class="eyebrow">FIELD NOTES / 001</div><h3>Facts first.<br>Your call.</h3><p>A transaction isn’t a prediction. A proposal isn’t a final rule. Start with the evidence, then make up your own mind.</p><a href="/filings#records"><span class="aside-icon">↗</span><span><strong>Insider activity</strong><small>Who bought. How much. When.</small></span></a><a href="/policy#records"><span class="aside-icon">↗</span><span><strong>Policy watch</strong><small>What’s changing in Washington.</small></span></a></section><section class="aside-card source-card"><span class="source-mark" aria-hidden="true">↗</span><div class="eyebrow">BUILT IN THE OPEN</div><h3>Check our work.</h3><p>The sources are public.<br>The code is, too.</p><a href="https://github.com/Lean-Hackman/katami-signal-engine" target="_blank" rel="noopener noreferrer">VIEW THE REPOSITORY <span>↗</span></a></section></aside>
-</div>
+<section class="metrics" aria-label="Dataset overview"><article><span>01 / RECORDS INGESTED</span><strong id="metric-total">—</strong><small>SEC + Federal Register</small></article><article><span>02 / PURCHASE VALUE</span><strong id="metric-value">—</strong><small>Across all stored filings</small></article><article><span>03 / POLICY DOCUMENTS</span><strong id="metric-policy">—</strong><small>Rules, proposals & notices</small></article><article><span>04 / FILTERED BEFORE AI</span><strong id="metric-filtered">—</strong><small>Retained. Excluded from enrichment.</small></article></section>
+<section id="desks" class="desk-portals" aria-label="Research sections">
+<a class="desk-portal" href="/filings"><span class="eyebrow">01 / SEC EDGAR</span><h2>SEC<br>Intelligence<sup>↗</sup></h2><p>Insider transactions, purchase activity, and company filing history. Search across the stored SEC archive.</p><div class="portal-links"><span>TRANSACTIONS</span><span>COMPANIES</span><span>FILINGS</span></div><span class="portal-enter">ENTER SEC INTELLIGENCE →</span></a>
+<a class="desk-portal" href="/policy"><span class="eyebrow">02 / FEDERAL REGISTER</span><h2>Policy<br>Watch<sup>↗</sup></h2><p>Final rules, proposed rules, and agency activity. Follow the public record from proposal to publication.</p><div class="portal-links"><span>RULES</span><span>AGENCIES</span><span>DOCUMENTS</span></div><span class="portal-enter">ENTER POLICY WATCH →</span></a>
+</section>
 <section class="closing"><div class="eyebrow">THE INFORMATION IS PUBLIC.</div><h2>The perspective<br>is <span>yours.</span><sup>↗</sup></h2><div class="closing-bottom"><span>AN INDEPENDENT RESEARCH INSTRUMENT.</span><a href="#main">BACK TO TOP ↑</a></div></section>
 </main>
 <footer><a class="footer-brand" href="/">KATAMI✳</a><span>© <span id="year"></span> &nbsp; / &nbsp; PUBLIC RECORDS. NOT INVESTMENT ADVICE.</span><a href="https://github.com/Lean-Hackman/katami-signal-engine" target="_blank" rel="noopener noreferrer">GITHUB ↗</a></footer>
 </div>
-<dialog id="detail"><button id="close-detail" class="icon-button" aria-label="Close record">×</button><div id="detail-body"></div></dialog>
 </body></html>

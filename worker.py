@@ -1,6 +1,7 @@
 import argparse
 import json
 import os
+import time
 from datetime import datetime, timezone
 from engine.db import Database
 from engine.ingest import Sources
@@ -34,10 +35,14 @@ def main():
                 run_id = db.execute('INSERT INTO ingestion_runs(source_type) VALUES (%s) RETURNING id', (source,)).fetchone()['id']
                 db.conn.commit()
                 inserted, error = 0, None
+                deadline = time.monotonic() + int(os.getenv('MAX_SOURCE_SECONDS', '240'))
                 try:
                     if source == 'sec' and '@' not in identity:
                         raise ValueError('Set EDGAR_IDENTITY to your name and contact email')
-                    for doc in getattr(sources, source)(max_records=max(1, min(args.limit, 300))):
+                    for doc in getattr(sources, source)(max_records=max(1, min(args.limit, 2000))):
+                        if time.monotonic() >= deadline:
+                            print(f'{source}: batch time budget reached; historical backfill covers older records')
+                            break
                         reason = gate(doc)
                         doc.update(status='skipped' if reason else 'pending', gate_reason=reason)
                         inserted += db.insert(doc)

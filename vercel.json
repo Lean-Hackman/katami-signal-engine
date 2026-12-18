@@ -4,9 +4,10 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index" },
-    { "source": "/architecture", "destination": "/index.html" },
-    { "source": "/filings/:path*", "destination": "/index.html" },
-    { "source": "/policy/:path*", "destination": "/index.html" }
+    { "source": "/filings", "destination": "/filings/index.html" },
+    { "source": "/filings/:path*", "destination": "/filings/index.html" },
+    { "source": "/policy", "destination": "/policy/index.html" },
+    { "source": "/policy/:path*", "destination": "/policy/index.html" }
   ],
   "headers": [{ "source": "/(.*)", "headers": [
     { "key": "X-Content-Type-Options", "value": "nosniff" },

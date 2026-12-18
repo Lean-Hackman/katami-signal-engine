@@ -28,4 +28,4 @@ jobs:
           ENRICHMENT_ENABLED: 'false'
         run: |
           test -n "$DATABASE_URL" || { echo 'Configure DATABASE_URL'; exit 1; }
-          python worker.py --limit 100
+          python worker.py --limit 1000

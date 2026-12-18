@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 from api.index import handler as ApiHandler
 
 ROOT = Path(__file__).resolve().parent
-PUBLIC_FILES = {'index.html', 'assets/signal.css', 'assets/signal.js', 'assets/signal-core.svg', 'assets/sample.json'}
+PUBLIC_FILES = {'index.html', 'assets/signal.css', 'assets/home.js', 'assets/research.js', 'assets/signal-core.svg'}
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -13,8 +13,17 @@ class Handler(SimpleHTTPRequestHandler):
         path = urlparse(self.path).path
         if path.startswith('/api/'):
             return ApiHandler.do_GET(self)
-        if path == '/' or path == '/architecture' or path.startswith(('/filings', '/policy')):
+        if path == '/':
             self.path = '/index.html'
+        elif path in ('/filings','/policy') or path.startswith(('/filings/','/policy/')):
+            group = path.strip('/').split('/')[0]
+            data = (ROOT / 'pages' / (group+'.html')).read_bytes()
+            self.send_response(200)
+            self.send_header('Content-Type','text/html; charset=utf-8')
+            self.send_header('Content-Length',str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         elif path.lstrip('/') not in PUBLIC_FILES:
             self.send_error(404)
             return

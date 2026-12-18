@@ -21,14 +21,34 @@ Open http://localhost:8000. No database account is needed locally: SQLite is use
 - `engine/db.py` + `sql/schema.sql`: Postgres storage and local SQLite adapter; idempotent inserts and processing ledger.
 - `engine/enrich.py`: account-authenticated `codex exec` adapter, isolated temporary working directory, ignored user configuration, read-only sandbox, schema output, timeout.
 - `worker.py`: ingestion orchestration, Postgres advisory lock, durable daily/monthly attempt quotas.
-- `api/index.py`: read-only feed, ticker, agency, and metrics endpoints with five-minute edge cache headers.
-- `assets/signal.js`: plain fetch frontend; source filters, local search, pagination, company/agency routes, evidence inspection.
+- `api/index.py`: read-only archive search, source statistics, directories, and document endpoints with five-minute edge caching.
+- `assets/home.js`: small overview linking into two independent research desks.
+- `pages/filings.html`, `pages/policy.html`, `assets/research.js`: separate page groups, source-scoped navigation, database search, directory browsing, cursor pagination, and standalone document pages.
+- `backfill.py`: resumable historical acquisition by publication day, without inference calls.
 
 ## Postgres and cron
 
 Set `DATABASE_URL` and `EDGAR_IDENTITY="Your Name contact@example.com"`. Run `worker.py --init`, then `worker.py --limit 100`. Schema initialization is idempotent. Production uses Neon with TLS. For stronger credential isolation, give the frontend a separate Postgres role with SELECT-only access; the API also opens read-only transactions.
 
-Add GitHub repository secrets `DATABASE_URL` and `EDGAR_IDENTITY`. `.github/workflows/ingest.yml` runs on standard Ubuntu runners, weekdays through the US filing window. Scheduled workflows can be delayed; inspect `/architecture` for source run outcomes. A busy feed can exceed the bounded 300-filing window, so this MVP is not a complete historical archive. Failed XML retrieval marks the source run failed; rerun ingestion to recover within the source window. No inference is exposed to website visitors.
+Add GitHub repository secrets `DATABASE_URL` and `EDGAR_IDENTITY`. For workers, use Neon's **direct/unpooled** connection so session advisory locks remain attached to one server session. Local workers prefer `DATABASE_URL_UNPOOLED` when present; frontend reads use the pooled `DATABASE_URL` in read-only transactions.
+
+`.github/workflows/ingest.yml` runs on standard Ubuntu runners through the weekday US filing window. It requests up to 1,000 new records per source, scans up to 1,000 current SEC feed entries, and bounds each source to 240 seconds. Scheduled workflows can be delayed. Source-specific pages show the latest run status and earliest stored date. No inference is exposed to website visitors.
+
+`.github/workflows/backfill.yml` runs nightly with separate budgets of 300 new SEC filings and 1,000 policy documents. It starts with a 30-day lookback and saves a next-day checkpoint per source. Mid-day interruption repeats that day on the next run; unique source identifiers prevent duplicates. Use manual workflow input `days` or repository variable `ARCHIVE_LOOKBACK_DAYS` to extend history (up to 3,650 days), within available storage and compute allowances. SEC uses daily master indexes plus original ownership XML from submissions. Policy follows source-provided pagination URLs within a publication day. This grows coverage over multiple runs; it does not claim a complete historical archive. A policy day is bounded to 10,000 records; unusually larger days need a deeper import before claiming completeness.
+
+```sh
+.venv/bin/python backfill.py --source sec --days 30 --limit 300
+.venv/bin/python backfill.py --source federal_register --days 30 --limit 1000
+```
+
+The former single combined scroll feed is replaced by:
+
+- `/filings`, `/filings/purchases`, `/filings/sales`, `/filings/archive`
+- `/filings/companies`, `/filings/company/{ticker}`, `/filings/documents/{accession}`
+- `/policy`, `/policy/rules`, `/policy/proposals`, `/policy/notices`, `/policy/archive`
+- `/policy/agencies`, `/policy/agency/{slug}`, `/policy/documents/{document_number}`
+
+Older `/filings/{ticker}` and `/policy/{agency}` links still open the corresponding scoped histories. There are no source-switching tabs or shared infinite feed on the new desks.
 
 ## Codex enrichment
 
@@ -45,11 +65,20 @@ Do not treat OAuth tokens as API keys or commit/copy login files into the repo. 
 ## API
 
 - `GET /api/feed?limit=40&offset=0`
-- `GET /api/filings/EXM`
-- `GET /api/policy/energy-department`
+- `GET /api/filings?q=owner&kind=purchases&after=2026-01-01&before=2026-12-31`
+- `GET /api/filings/company/EXM`
+- `GET /api/filings/documents/{accession}`
+- `GET /api/filings/directory?q=company`
+- `GET /api/filings/stats`
+- `GET /api/policy?kind=Proposed%20Rule`
+- `GET /api/policy/agency/energy-department`
+- `GET /api/policy/documents/{document_number}`
+- `GET /api/policy/directory`, `/api/policy/stats`
 - `GET /api/metrics`
 
-Limits are clamped to 100 rows, offsets to 10,000, and filter values are validated. SQL uses parameters. Unconfigured production APIs return 503; the frontend labels illustrative fallback records. Caching and bounded queries are implemented. Global request rate limiting must be configured at the hosting layer; per-process counters would not reliably rate-limit serverless instances.
+Search covers **all stored records** in the selected source or entity, including title, issuer, ticker, owners, footnotes, agency names, and policy abstract. Literal substring search is parameterized. It does not search the full original source XML or remote records not yet ingested. Limits are clamped to 100 rows; `next_cursor` enables stable date/ID or value/ID pagination without the old 10,000-row offset ceiling. Legacy offsets remain bounded. Directory cursors are entity identifiers. Invalid cursors, dates, types, and oversized queries return 400. Unconfigured production APIs return 503; new pages show an honest unavailable state rather than fictional fallback records.
+
+Static allowlisting, caching, bounded queries, and worker quotas are implemented. The optional Vercel WAF rate-limit draft remains inactive; application request throttling is not enabled. Per-process counters would not reliably rate-limit serverless instances.
 
 ## Verify and deploy
 
@@ -63,4 +92,4 @@ Static output is allowlisted in `scripts/build.mjs`; Python sources and credenti
 
 ## Research limitations
 
-Purchase values aggregate P/A non-derivative transactions per filing. No price or return predictions. No purchase-cluster detection or inferred company exposure to policy in this release. Amendments and multiple reporting-owner filings may overlap. Federal Register notes are grounded only in retrieved abstracts. Exact quote matching checks evidence presence, not entailment. Model materiality scores are subjective and not trade recommendations. Sample company records are fictional and explicitly labeled.
+Purchase values aggregate P/A non-derivative transactions per filing; reported sales use S/D. The SEC section currently covers Form 4/4-A, not all SEC form types. No price or return predictions, purchase-cluster inference, or company exposure mapping. Amendments and multiple reporting-owner filings may overlap. Policy directories group records by the primary mapped agency; all reported agency names remain visible on document pages. Federal Register notes are grounded only in retrieved abstracts. Exact quote matching checks evidence presence, not entailment. Model materiality scores are subjective and not trade recommendations. Historical coverage expands incrementally and must stay within the database storage allowance.
