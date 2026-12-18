@@ -2,21 +2,21 @@ name: Backfill public archive
 on:
   workflow_dispatch:
     inputs:
-      days:
-        description: Historical lookback days (1–3650; existing checkpoints resume)
-        type: number
-        default: 30
+      since:
+        description: Oldest publication date to collect (1994 or later); resumes existing checkpoints
+        type: string
+        default: '1994-01-01'
   schedule:
     - cron: '7 5 * * *'
 permissions:
   contents: read
 concurrency:
-  group: signal-ingestion
+  group: archive-backfill
   cancel-in-progress: false
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 330
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -24,12 +24,13 @@ jobs:
           python-version: '3.12'
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Expand stored history with durable daily checkpoints
+      - name: Populate history with resumable checkpoints and storage protection
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           EDGAR_IDENTITY: ${{ secrets.EDGAR_IDENTITY }}
-          LOOKBACK_DAYS: ${{ inputs.days || vars.ARCHIVE_LOOKBACK_DAYS || 30 }}
+          ARCHIVE_SINCE: ${{ inputs.since || vars.ARCHIVE_SINCE || '1994-01-01' }}
+          ARCHIVE_MAX_DB_MIB: ${{ vars.ARCHIVE_MAX_DB_MIB || '400' }}
+          ENRICHMENT_ENABLED: 'false'
         run: |
           test -n "$DATABASE_URL" || exit 1
-          python backfill.py --source sec --days "$LOOKBACK_DAYS" --limit 300 --max-seconds 300
-          python backfill.py --source federal_register --days "$LOOKBACK_DAYS" --limit 1000 --max-seconds 180
+          python -u -m scripts.archive_catchup --since "$ARCHIVE_SINCE" --hours 5

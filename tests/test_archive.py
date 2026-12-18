@@ -146,5 +146,30 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual([call.kwargs['params']['start'] for call in get.call_args_list],[0,1,2])
         source.client.close()
 
+    def test_fixed_archive_floor_finishes_at_exact_day(self):
+        import backfill
+        source=MagicMock();source.sec_day.return_value=[]
+        floor=date.today()-timedelta(days=2)
+        with patch('sys.argv',['backfill.py','--source','sec','--since',str(floor)]),patch.dict(os.environ,{'EDGAR_IDENTITY':'Test contact@example.com'}),patch.object(backfill,'Sources',return_value=source):
+            backfill.main()
+        self.assertEqual(self.db.state('archive.sec.next_day'),str(floor-timedelta(days=1)))
+        self.assertEqual(self.db.state('archive.sec.floor'),str(floor))
+        self.assertEqual(source.sec_day.call_count,2)
+
+    def test_storage_budget_pauses_before_request_and_retains_checkpoint(self):
+        import backfill
+        source=MagicMock()
+        wrapper=MagicMock(wraps=self.db);wrapper.postgres=True;wrapper.conn=self.db.conn;wrapper.close=MagicMock()
+        def execute(sql,args=()):
+            if 'pg_try_advisory_lock' in sql:return MagicMock(fetchone=lambda:{'acquired':True})
+            if 'pg_database_size' in sql:return MagicMock(fetchone=lambda:{'bytes':400*1024*1024})
+            return self.db.execute(sql,args)
+        wrapper.execute.side_effect=execute
+        with patch('sys.argv',['backfill.py','--source','sec','--since','1994-01-01']),patch.dict(os.environ,{'EDGAR_IDENTITY':'Test contact@example.com'}),patch.object(backfill,'Database',return_value=wrapper),patch.object(backfill,'Sources',return_value=source):
+            backfill.main()
+        source.sec_day.assert_not_called()
+        self.assertEqual(self.db.state('archive.sec.next_day'),str(date.today()-timedelta(days=1)))
+        self.assertEqual(self.db.state('archive.sec.paused'),'storage_limit')
+
 
 if __name__=='__main__':unittest.main()

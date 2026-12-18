@@ -74,7 +74,7 @@ def candidates(documents, as_of=None):
 def refresh(db):
     # Indexed filing-date query bounds work; transaction-date windows are checked separately.
     cutoff = str(date.today()-timedelta(days=90))
-    rows = db.execute("SELECT * FROM documents WHERE source_type='sec' AND published_at>=%s ORDER BY published_at DESC,id DESC LIMIT 10001", (cutoff,)).fetchall()
+    rows = db.execute("SELECT * FROM documents WHERE source_type='sec' AND (purchase_value>0 OR document_type='4/A') AND published_at>=%s ORDER BY published_at DESC,id DESC LIMIT 10001", (cutoff,)).fetchall()
     if len(rows)>10000: raise RuntimeError('Connection scan exceeds limit; partition scan before proceeding')
     found = candidates([db.decode(r) for r in rows])
     db.execute('UPDATE filing_connections SET active=0')
