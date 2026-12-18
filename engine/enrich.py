@@ -38,6 +38,8 @@ def enrich(document):
         schema.write_text(json.dumps(Enrichment.model_json_schema()))
         command = [codex_binary(), 'exec', '--ignore-user-config', '--ephemeral', '--skip-git-repo-check', '--sandbox', 'read-only',
                    '--disable', 'shell_tool', '--no-subagents', '-c', 'web_search="disabled"',
+                   '-c', 'project_doc_max_bytes=0', '-c', 'personality="none"',
+                   '-c', 'skills.include_instructions=false', '-c', 'skills.bundled.enabled=false',
                    '--output-schema', str(schema), '--output-last-message', str(output), '-C', directory]
         if os.getenv('CODEX_MODEL'):
             command += ['--model', os.environ['CODEX_MODEL']]

@@ -1,6 +1,7 @@
 .env
 .env.*
 !.env.example
+.local/
 .vercel/
 .venv/
 __pycache__/
