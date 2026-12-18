@@ -5,7 +5,6 @@ import os
 import plistlib
 import subprocess
 import tarfile
-import urllib.request
 from pathlib import Path
 
 BASE=Path.home()/'Library/Application Support/Katami Signal'
@@ -29,21 +28,25 @@ def main():
     runner=BASE/'runner';runner.mkdir(parents=True,exist_ok=True,mode=0o700)
     if not (runner/'config.sh').exists():
         packages=github('repos/'+REPO+'/actions/runners/downloads')
-        package=next(p for p in packages if p['os']=='osx' and p['architecture']=='arm64')
+        # Newly created private repos can return an empty distribution list.
+        # This fallback retrieves official package metadata only; registration stays private.
+        if not packages:
+            packages=github('repos/Lean-Hackman/katami-signal-engine/actions/runners/downloads')
+        package=next((p for p in packages if p['os']=='osx' and p['architecture']=='arm64'),None)
+        if not package:raise SystemExit('Official Apple Silicon runner package is not available yet')
         url=package['download_url'];expected=package.get('sha256_checksum','')
         if not url.startswith('https://github.com/actions/runner/releases/download/') or len(expected)!=64:
             raise SystemExit('Official runner download metadata could not be verified')
         archive=BASE/'runner-download.tar.gz'
-        digest=hashlib.sha256()
-        with urllib.request.urlopen(url,timeout=60) as response,archive.open('wb') as out:
-            while chunk:=response.read(1024*1024):out.write(chunk);digest.update(chunk)
-        if digest.hexdigest()!=expected:raise SystemExit('Runner package checksum mismatch')
+        checked(['/usr/bin/curl','--fail','--location','--silent','--show-error','--retry','3','--output',str(archive),url])
+        with archive.open('rb') as file:digest=hashlib.file_digest(file,'sha256').hexdigest()
+        if digest!=expected:raise SystemExit('Runner package checksum mismatch')
         with tarfile.open(archive) as bundle:bundle.extractall(runner,filter='data')
         archive.unlink()
         print('Official Apple Silicon runner downloaded and checksum verified')
     if (runner/'.runner').exists():
-        metadata=json.loads((runner/'.runner').read_text())
-        if metadata.get('gitHubUrl','').rstrip('/')!='https://github.com/'+REPO:
+        metadata=json.loads((runner/'.runner').read_text(encoding='utf-8-sig'))
+        if metadata.get('gitHubUrl','').rstrip('/').lower()!=('https://github.com/'+REPO).lower():
             raise SystemExit('Existing runner points to another repository')
     else:
         registration=github('-X','POST','repos/'+REPO+'/actions/runners/registration-token')
@@ -52,7 +55,12 @@ def main():
         print('Mac runner registered only to the private scheduling repository')
     if not (runner/'.service').exists():checked([str(runner/'svc.sh'),'install'],cwd=runner)
     label=(runner/'.service').read_text().strip()
-    plist=Path.home()/'Library/LaunchAgents'/f'{label}.plist'
+    reference=Path(label)
+    filename=label if label.endswith('.plist') else label+'.plist'
+    agents=Path.home()/'Library/LaunchAgents'
+    plist=reference if reference.is_absolute() else agents/filename
+    if plist.parent.resolve()!=agents.resolve() or not plist.name.startswith('actions.runner.'):
+        raise SystemExit('Unexpected runner service location')
     data=plistlib.loads(plist.read_bytes())
     data.setdefault('EnvironmentVariables',{}).update(KATAMI_WORKER_RUN=str(BASE/'run-enrichment.sh'),
                                                     KATAMI_WORKER_CONFIG=str(BASE/'worker.json'),

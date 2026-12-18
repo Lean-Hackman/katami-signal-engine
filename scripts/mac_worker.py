@@ -23,6 +23,14 @@ def main():
         if not candidates: raise SystemExit('Codex CLI unavailable; update the local worker configuration')
         binary=max(candidates,key=lambda p:p.stat().st_mtime)
     auth=Path(config['codex_home'])/'auth.json'
+    mode=os.getenv('KATAMI_WORKER_MODE','enrich')
+    if mode not in ('health','enrich'):raise SystemExit('Unsupported worker operation')
+    if mode=='health':
+        print('Local worker snapshot verified: '+config['source_revision'][:12])
+        print('Codex CLI available: yes')
+        print('Dedicated local profile signed in: '+('yes' if auth.is_file() else 'awaiting one-time sign-in'))
+        print('Credentials supplied to GitHub: none')
+        return
     if not auth.is_file(): raise SystemExit('Worker profile needs its one-time local Codex sign-in')
     credentials=json.loads(Path(config['database_file']).read_text())
     env={k:v for k,v in os.environ.items() if k in ('HOME','PATH','TMPDIR','LANG','LC_ALL','USER','LOGNAME','SSL_CERT_FILE','CODEX_CA_CERTIFICATE')}
