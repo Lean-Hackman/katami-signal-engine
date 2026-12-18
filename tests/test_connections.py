@@ -47,8 +47,9 @@ class ConnectionTests(unittest.TestCase):
             db=Database();db.initialize()
             for d in [doc(1),doc(2,'2')]:db.insert(d)
             analysis=dict(summary='Two separate owners reported purchases.',materiality_score=50,exact_quote='Original evidence of a reported purchase.',risk_flags=[])
-            with patch('engine.connections.date') as clock,patch('engine.enrich.enrich',return_value=analysis) as model:
+            with patch('engine.connections.date') as clock,patch('engine.connections.datetime') as instant,patch('engine.enrich.enrich',return_value=analysis) as model:
                 clock.today.return_value=date(2026,12,18);clock.fromisoformat=date.fromisoformat
+                instant.now.return_value.date.return_value=date(2026,12,18)
                 self.assertEqual(enrich_candidates(db,0),0);model.assert_not_called()
                 self.assertEqual(enrich_candidates(db,1),1)
                 self.assertEqual(enrich_candidates(db,1),0)
@@ -62,8 +63,9 @@ class ConnectionTests(unittest.TestCase):
             db=Database();db.initialize()
             for d in [doc(1),doc(2,'2')]:db.insert(d)
             bad=dict(summary='An unsupported interpretation.',materiality_score=50,exact_quote='Not in either original source.',risk_flags=[])
-            with patch('engine.connections.date') as clock,patch('engine.enrich.enrich',return_value=bad):
+            with patch('engine.connections.date') as clock,patch('engine.connections.datetime') as instant,patch('engine.enrich.enrich',return_value=bad):
                 clock.today.return_value=date(2026,12,18);clock.fromisoformat=date.fromisoformat
+                instant.now.return_value.date.return_value=date(2026,12,18)
                 with self.assertRaises(CodexInvocationError):enrich_candidates(db,1)
                 self.assertEqual(enrich_candidates(db,1),0)
             self.assertEqual(db.connections('EXM')[0]['status'],'failed')
