@@ -25,7 +25,9 @@ def enrich(document):
         if os.getenv('CODEX_MODEL'):
             command += ['--model', os.environ['CODEX_MODEL']]
         command += ['-']
-        env = {k: v for k, v in os.environ.items() if k not in ('DATABASE_URL', 'GH_TOKEN', 'GITHUB_TOKEN', 'VERCEL_TOKEN')}
+        allowed = {'PATH', 'HOME', 'CODEX_HOME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL',
+                   'SSL_CERT_FILE', 'CODEX_CA_CERTIFICATE', 'USER', 'LOGNAME', 'SYSTEMROOT'}
+        env = {k: v for k, v in os.environ.items() if k in allowed}
         subprocess.run(command, input=prompt, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                        env=env, timeout=120, check=True)
         return validate_enrichment(json.loads(output.read_text()), text)

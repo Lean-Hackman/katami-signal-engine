@@ -14,8 +14,8 @@ class Database:
             import psycopg
             from psycopg.rows import dict_row
             self.conn = psycopg.connect(os.environ['DATABASE_URL'], row_factory=dict_row, connect_timeout=10)
-            if readonly:
-                self.conn.execute('SET default_transaction_read_only = on')
+            self.conn.read_only = readonly
+            self.conn.execute("SET statement_timeout = '15s'")
         else:
             path = Path(os.getenv('SQLITE_PATH', str(ROOT / 'data/local.sqlite3')))
             path.parent.mkdir(parents=True, exist_ok=True)

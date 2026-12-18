@@ -29,9 +29,10 @@ class Sources:
             return response
 
     def federal_register(self, max_records=100):
+        page_size = min(100, max_records)
         for page in range(1, 4):
             data = self.get('https://www.federalregister.gov/api/v1/documents.json', params={
-                'per_page': min(100, max_records), 'page': page, 'order': 'newest',
+                'per_page': page_size, 'page': page, 'order': 'newest',
                 'conditions[publication_date][gte]': str(date.today() - timedelta(days=7)),
             }).json()
             for item in data['results']:
