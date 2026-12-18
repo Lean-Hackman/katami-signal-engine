@@ -63,6 +63,12 @@ function card(d){
   return `<article class="archive-record"><div class="record-top"><span>${esc(sec?'FORM '+(p.form_type||'4'):'FEDERAL REGISTER')}</span><span class="record-kind">${esc(kind)}</span><time datetime="${esc(d.published_at)}">${date(d.published_at)}</time></div><h3><a href="${recordUrl(d)}">${esc(sec?(p.company||d.title):d.title)} <span>↗</span></a></h3><p>${esc(description.slice(0,270))}${description.length>270?'…':''}</p>${sec?`<div class="record-trades"><span>PURCHASES <b>${money(d.purchase_value)}</b></span><span>SALES <b>${money(d.sale_value)}</b></span><span>PLAN <b>${p.scheduled_plan?'Disclosed':'Not indicated'}</b></span></div>`:''}<div class="record-bottom"><a href="${entityUrl(d)}">${esc(label)} ↗</a><span>${en?'QUOTE VERIFIED / AI CONTEXT':'SOURCE FACTS'}</span><a href="${recordUrl(d)}">READ ${sec?'FILING':'DOCUMENT'} →</a></div></article>`;
 }
 function pagination(data){
+  if(!page){
+    $('#first-page').hidden=true;
+    $('#page-summary').textContent=`${num(data.documents.length)} latest records / ${num(data.total)} stored`;
+    $('#next-page').href=base+'/archive';$('#next-page').textContent='BROWSE ARCHIVE →';$('#next-page').hidden=false;
+    return;
+  }
   $('#first-page').hidden=!params.has('cursor');
   $('#page-summary').textContent=`${num(data.documents?.length??data.entities?.length)} on this page / ${num(data.total)} matching`;
   if(data.next_cursor){const next=new URLSearchParams(location.search);next.set('cursor',data.next_cursor);$('#next-page').href=location.pathname+'?'+next;$('#next-page').hidden=false;}else $('#next-page').hidden=true;
@@ -95,7 +101,7 @@ async function load(){
     $('#desk-status').textContent='ORIGINAL SOURCE / '+data.document.external_id;
     renderDetail(data.document);return;
   }
-  const q=new URLSearchParams();q.set('limit','20');
+  const q=new URLSearchParams();q.set('limit',!page?'6':'20');
   for(const key of ['q','after','before','sort','cursor'])if(params.get(key))q.set(key,params.get(key));
   if(kind&&!directory)q.set('kind',kind);
   let endpoint='/api'+base;
@@ -106,7 +112,7 @@ async function load(){
   if(entity&&data.documents.length){const first=data.documents[0];const name=sec?first.payload_json.company:(first.payload_json.agencies||[])[0];if(name){$('#desk-title').textContent=sec?entityId.toUpperCase()+' / '+name:name;document.title=name+' — Katami Signal';}}
   if(directory)renderDirectory(data);
   else{
-    $('#archive-count').textContent=num(data.total)+' matching '+(sec?'filings':'policy documents');
+    $('#archive-count').textContent=!page?'Latest '+num(data.documents.length)+' of '+num(data.total)+' stored '+(sec?'filings':'policy documents'):num(data.total)+' matching '+(sec?'filings':'policy documents');
     $('#archive-results').innerHTML=data.documents.length?data.documents.map(card).join(''):'<div class="empty">No records match these filters in the stored archive.<br>Try another search or date range.</div>';
     pagination(data);
   }
